@@ -10,7 +10,9 @@
 !/app/
 /app/*
 !/app/jni/
+!/app/saves/
 !/app/build-native.sh
+!/app/build-saves.sh
 !/app/build-ftlman.sh
 
 # Android launcher (Gradle project)

@@ -29,6 +29,7 @@ import java.util.zip.ZipInputStream;
  *   ftl.dat.vanilla                                       (Steam download's ftl.dat, if any)
  *   Hyperspace.1.6.1x.amd64.so, liblua5.3.so.0           (optional mod loader)
  *   x86_64/libstdc++.so.6, x86_64/libgcc_s.so.1          (bundled runtime, for Hyperspace)
+ *   x86_64/libftldroid_saves.so                          (save slots, always preloaded)
  *   install.properties                                    (detected build and options)
  */
 final class GameInstaller {
@@ -291,6 +292,25 @@ final class GameInstaller {
                 copy(in, dst);
             }
         }
+    }
+
+    static final String SAVES_PLUGIN = "x86_64/libftldroid_saves.so";
+
+    /**
+     * Installs the save-slot plugin (app/saves) from the APK, and returns its path.
+     * Runs at each launch, so an app update also updates the plugin in existing installs.
+     */
+    String installSavesPlugin() throws IOException {
+        File dst = file(SAVES_PLUGIN);
+        byte[] want;
+        try (InputStream in = ctx.getAssets().open(SAVES_PLUGIN)) {
+            want = in.readAllBytes();
+        }
+        if (!dst.isFile() || dst.length() != want.length
+                || !java.util.Arrays.equals(want, java.nio.file.Files.readAllBytes(dst.toPath()))) {
+            copy(new java.io.ByteArrayInputStream(want), dst);
+        }
+        return dst.getAbsolutePath();
     }
 
     // ------------------------------------------------------------- helpers

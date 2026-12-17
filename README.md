@@ -24,6 +24,27 @@ downloads the game from your Steam account, or imports files you already have.
 
   The Steam refresh token is stored encrypted with the Android Keystore. The password is never stored.
 
+## Save slots
+
+`app/saves/ftldroid_saves.c` is a small x86-64 library that Box64 preloads into
+the game, with or without Hyperspace. It adds 8 save slots that a lost run
+doesn't delete:
+
+- **Pause menu.** A SAVE/LOAD button between CONTROLS and SAVE+QUIT opens the slot window.
+- **Game-over screen.** LOAD GAME, next to STATS, can load a slot after you lose.
+
+The slots are stored in `ftldroid_saves/<save name>/slotN.sav`, inside the
+game's save folder. Vanilla and Multiverse each get their own slots.
+
+The new UI uses the game's own TextButton, WindowFrame, ConfirmWindow and font
+code, and the pause menu's own background image. So it matches vanilla FTL, and
+mods that reskin those, such as Multiverse, reskin it too. Function addresses
+come from the game executable's symbol table, so both the 1.6.12 and 1.6.13
+builds are supported.
+
+Build it with `bash app/build-saves.sh`. The library goes into the APK's
+assets, and the launcher installs it when the game starts.
+
 ## Layout
 
 | Path | Contents |
@@ -31,6 +52,7 @@ downloads the game from your Steam account, or imports files you already have.
 | `app/jni/` | native shims and JNI host (`libftlcore.so`, `libftlutil.so`) |
 | `app/build-native.sh` | builds the shims, copies Box64/gl4es into `jniLibs` |
 | `app/build-ftlman.sh` | cross-compiles ftlman for `aarch64-linux-android` |
+| `app/saves/`, `app/build-saves.sh` | save-slot plugin (x86-64, preloaded into the game) |
 | `android/` | Gradle project for the launcher and game activity |
 | `patches/` | changes to upstream Box64, gl4es and ftlman |
 | `deps/dlmalloc/` | dlmalloc 2.8.6 (public domain), used by the Box64 low heap |
@@ -78,7 +100,7 @@ The scripts currently use absolute paths under `D:/FTLDroid` and `D:/Android/Sdk
 1. Build Box64 for Android ARM64. Build both the `box64` executable (`build/box64`) and the shared library (`build/box64-shared`, `ninja box64android`) with `-DBOX64_ANDROID_SHARED=ON`.
 2. Build gl4es for Android ARM64.
 3. Build the native shims and copy the libraries into the app: `bash app/build-native.sh`.
-4. Build ftlman: `bash app/build-ftlman.sh`.
+4. Build ftlman: `bash app/build-ftlman.sh`. Build the save-slot plugin: `bash app/build-saves.sh`.
 5. Put the x86-64 `libstdc++.so.6` and `libgcc_s.so.1` in `android/app/src/main/assets/x86_64/`. They come from Debian's `libstdc++6` and `libgcc-s1`, version 14.2.0-19, amd64.
 6. Create a signing key at `app/debug.keystore`, or change `signingConfigs` in `android/app/build.gradle.kts`.
 7. Build the APK: in `android/`, run `gradle assembleDebug`.
