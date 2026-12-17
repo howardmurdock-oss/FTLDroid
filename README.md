@@ -1,0 +1,100 @@
+# FTLDroid
+
+Runs your own copy of **FTL: Faster Than Light** (the Linux x86-64 Steam build,
+1.6.13) on Android ARM64. Hyperspace and Multiverse mods are supported. FTLDroid
+is not a re-creation of the game: it contains no FTL code or assets. The launcher
+downloads the game from your Steam account, or imports files you already have.
+
+## How it works
+
+- **Box64** runs FTL's x86-64 code inside the app process. It is loaded as
+  `libbox64.so` and patched to work on Android's libc.
+- **libftlcore.so** (`app/jni`) stands in for the Linux libraries FTL expects:
+  - an Xlib subset, with touch, mouse and keyboard input;
+  - GLX on EGL;
+  - ALSA playback on AAudio;
+  - SDL2 and xcb stubs;
+  - the JNI host that starts the game.
+- **gl4es** translates FTL's desktop OpenGL to OpenGL ES 2.
+- **ftlman** (GPL-2.0), built as `libftlman.so`, applies mods in the app. That
+  means users don't need a pre-modded `ftl.dat`.
+- The **launcher** (`android/`) has two parts:
+  - Steam sign-in (QR code or password, through JavaSteam), or a folder or zip import.
+  - A mod list, with automatic Hyperspace installation.
+
+  The Steam refresh token is stored encrypted with the Android Keystore. The password is never stored.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `app/jni/` | native shims and JNI host (`libftlcore.so`, `libftlutil.so`) |
+| `app/build-native.sh` | builds the shims, copies Box64/gl4es into `jniLibs` |
+| `app/build-ftlman.sh` | cross-compiles ftlman for `aarch64-linux-android` |
+| `android/` | Gradle project for the launcher and game activity |
+| `patches/` | changes to upstream Box64, gl4es and ftlman |
+| `deps/dlmalloc/` | dlmalloc 2.8.6 (public domain), used by the Box64 low heap |
+| `deps/stbtest/stbdec.c` | small stb_vorbis test decoder, used to check Box64 against native ARM |
+
+## Upstream projects and patches
+
+Clone each project into `src/` at the commit below, then apply its patch:
+
+| Project | Commit | Patch |
+|---|---|---|
+| [ptitSeb/box64](https://github.com/ptitSeb/box64) | `e9f186d` | `patches/box64.patch` |
+| [ptitSeb/gl4es](https://github.com/ptitSeb/gl4es) | `806c808` | `patches/gl4es.patch` |
+| [afishhh/ftlman](https://github.com/afishhh/ftlman) | `13a063a` | `patches/ftlman.patch` |
+
+### `box64.patch`
+
+- **Shared library.** Builds Box64 as `libbox64.so` (`BOX64_ANDROID_SHARED`), with `box64_main` as its entry point.
+- **glibc compatibility.** Adds functions Android's libc lacks (`src/android_glibc_compat.c`) and converts `sysconf` names.
+- **Startup.** Builds `__libc_start_main` on Android, and uses `getauxval` so CPU features are detected correctly.
+- **Library loading.** `BOX64_ANDROID_LIBMAP` loads the wrapped libraries from a directory of symlinks.
+- **Crash reports.** Native backtraces work in the signal handler.
+- **Low guest heap.** Keeps guest memory below 2 GB, which Hyperspace's code hooks need (`src/android_lowheap.c`).
+- **Sorting fix.** The Android fallback for `qsort_r` did not sort correctly, and FTL's music decoder sorts its tables with it, so all music came out distorted. It now uses bionic's `qsort`.
+- **Float conversion fix.** In fast-round mode, `CVTTPS2DQ` now returns x86's `0x80000000` for values that are out of range or NaN.
+
+### `gl4es.patch`
+
+Builds the library as `libgl4es.so`.
+
+### `ftlman.patch`
+
+- Adds an empty `android_main`, so ftlman builds for Android.
+- Points egui at a local copy of the source.
+
+## Building
+
+Requirements:
+- Android SDK, with NDK 28.2 and CMake 3.31;
+- JDK 24 and Gradle 9.9;
+- Rust nightly, with the `aarch64-linux-android` target, for ftlman.
+
+The scripts currently use absolute paths under `D:/FTLDroid` and `D:/Android/Sdk`. Change them for other machines.
+
+1. Build Box64 for Android ARM64. Build both the `box64` executable (`build/box64`) and the shared library (`build/box64-shared`, `ninja box64android`) with `-DBOX64_ANDROID_SHARED=ON`.
+2. Build gl4es for Android ARM64.
+3. Build the native shims and copy the libraries into the app: `bash app/build-native.sh`.
+4. Build ftlman: `bash app/build-ftlman.sh`.
+5. Put the x86-64 `libstdc++.so.6` and `libgcc_s.so.1` in `android/app/src/main/assets/x86_64/`. They come from Debian's `libstdc++6` and `libgcc-s1`, version 14.2.0-19, amd64.
+6. Create a signing key at `app/debug.keystore`, or change `signingConfigs` in `android/app/build.gradle.kts`.
+7. Build the APK: in `android/`, run `gradle assembleDebug`.
+
+## Licenses
+
+| Component | License |
+|---|---|
+| Box64 | MIT |
+| gl4es | MIT |
+| ftlman | GPL-2.0 |
+| JavaSteam | MIT |
+| dlmalloc | public domain |
+| stb_vorbis | public domain |
+| Bundled GCC runtime libraries | GPL-3.0 with the GCC Runtime Library Exception |
+
+ftlman is GPL-2.0, so if you share an APK that includes `libftlman.so`, you must also offer ftlman's source code along with `patches/ftlman.patch`. See `android/app/src/main/assets/licenses/THIRD_PARTY_NOTICES.txt`.
+
+FTL: Faster Than Light is © Subset Games. You need your own copy of the game.

@@ -1,0 +1,16 @@
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 5767649..cceab53 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -222,7 +222,10 @@ else()
+         target_link_libraries(GL ${log-lib})
+     endif()
+     
+-    if(CMAKE_SHARED_LIBRARY_SUFFIX MATCHES ".so")
++    if(ANDROID)
++        # Android apps can only ship lib*.so; the name doubles as the SONAME
++        set_target_properties(GL PROPERTIES OUTPUT_NAME "gl4es")
++    elseif(CMAKE_SHARED_LIBRARY_SUFFIX MATCHES ".so")
+         set_target_properties(GL PROPERTIES SUFFIX ".so.1")
+     endif()
+     install(TARGETS GL

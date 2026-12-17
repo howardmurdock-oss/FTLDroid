@@ -1,0 +1,47 @@
+# Allow-list: only source files are tracked. Game files, upstream clones,
+# toolchains, build output, APKs, keys and binaries never go in.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/patches/
+
+# native shims and build scripts
+!/app/
+/app/*
+!/app/jni/
+!/app/build-native.sh
+!/app/build-ftlman.sh
+
+# Android launcher (Gradle project)
+!/android/
+/android/*
+!/android/build.gradle.kts
+!/android/settings.gradle.kts
+!/android/gradle.properties
+!/android/app/
+/android/app/*
+!/android/app/build.gradle.kts
+!/android/app/proguard-rules.pro
+!/android/app/src/
+/android/app/src/main/jniLibs/
+/android/app/src/main/assets/x86_64/
+
+# small third-party sources the build includes directly (public domain)
+!/deps/
+/deps/*
+!/deps/dlmalloc/
+!/deps/stbtest/
+/deps/stbtest/*
+!/deps/stbtest/stbdec.c
+
+# never, anywhere
+*.apk
+*.idsig
+*.keystore
+*.jks
+*.so
+*.so.*
+local.properties
+build/
+.gradle/

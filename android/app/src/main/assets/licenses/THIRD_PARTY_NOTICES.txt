@@ -1,0 +1,25 @@
+FTL (Android launcher) - third-party components
+===============================================
+
+No FTL game files are included in this app. The game is installed from the
+user's own copy (Steam download or imported files).
+
+x86_64/libstdc++.so.6, x86_64/libgcc_s.so.1
+    From Debian packages libstdc++6 and libgcc-s1, version 14.2.0-19 (GCC 14).
+    License: GNU GPL version 3 with the GCC Runtime Library Exception 3.1.
+    Source: https://sources.debian.org/src/gcc-14/14.2.0-19/
+
+libbox64.so
+    Box64 (https://github.com/ptitSeb/box64), MIT License, with local changes
+    for running in-process in an Android app.
+
+libgl4es.so
+    gl4es (https://github.com/ptitSeb/gl4es), MIT License.
+
+Guest heap allocator inside libbox64.so
+    dlmalloc 2.8.6 by Doug Lea, released to the public domain (CC0).
+
+JavaSteam / javasteam-depotdownloader (https://github.com/Longi94/JavaSteam)
+    MIT License.
+
+ZXing core (https://github.com/zxing/zxing), Apache License 2.0.

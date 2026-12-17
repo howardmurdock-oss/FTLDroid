@@ -1,0 +1,128 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index bafd042..c97aa01 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -1081,7 +1081,6 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
+ [[package]]
+ name = "ecolor"
+ version = "0.33.0"
+-source = "git+https://github.com/afishhh/egui?rev=f5d9f00117b3f8ff0af59924151fa2b9b584ce7d#f5d9f00117b3f8ff0af59924151fa2b9b584ce7d"
+ dependencies = [
+  "bytemuck",
+  "emath",
+@@ -1091,7 +1090,6 @@ dependencies = [
+ [[package]]
+ name = "eframe"
+ version = "0.33.0"
+-source = "git+https://github.com/afishhh/egui?rev=f5d9f00117b3f8ff0af59924151fa2b9b584ce7d#f5d9f00117b3f8ff0af59924151fa2b9b584ce7d"
+ dependencies = [
+  "ahash",
+  "bytemuck",
+@@ -1128,7 +1126,6 @@ dependencies = [
+ [[package]]
+ name = "egui"
+ version = "0.33.0"
+-source = "git+https://github.com/afishhh/egui?rev=f5d9f00117b3f8ff0af59924151fa2b9b584ce7d#f5d9f00117b3f8ff0af59924151fa2b9b584ce7d"
+ dependencies = [
+  "accesskit",
+  "ahash",
+@@ -1147,7 +1144,6 @@ dependencies = [
+ [[package]]
+ name = "egui-wgpu"
+ version = "0.33.0"
+-source = "git+https://github.com/afishhh/egui?rev=f5d9f00117b3f8ff0af59924151fa2b9b584ce7d#f5d9f00117b3f8ff0af59924151fa2b9b584ce7d"
+ dependencies = [
+  "ahash",
+  "bytemuck",
+@@ -1166,7 +1162,6 @@ dependencies = [
+ [[package]]
+ name = "egui-winit"
+ version = "0.33.0"
+-source = "git+https://github.com/afishhh/egui?rev=f5d9f00117b3f8ff0af59924151fa2b9b584ce7d#f5d9f00117b3f8ff0af59924151fa2b9b584ce7d"
+ dependencies = [
+  "accesskit_winit",
+  "arboard",
+@@ -1226,7 +1221,6 @@ dependencies = [
+ [[package]]
+ name = "egui_glow"
+ version = "0.33.0"
+-source = "git+https://github.com/afishhh/egui?rev=f5d9f00117b3f8ff0af59924151fa2b9b584ce7d#f5d9f00117b3f8ff0af59924151fa2b9b584ce7d"
+ dependencies = [
+  "bytemuck",
+  "egui",
+@@ -1248,7 +1242,6 @@ checksum = "48c757948c5ede0e46177b7add2e67155f70e33c07fea8284df6576da70b3719"
+ [[package]]
+ name = "emath"
+ version = "0.33.0"
+-source = "git+https://github.com/afishhh/egui?rev=f5d9f00117b3f8ff0af59924151fa2b9b584ce7d#f5d9f00117b3f8ff0af59924151fa2b9b584ce7d"
+ dependencies = [
+  "bytemuck",
+  "serde",
+@@ -1344,7 +1337,6 @@ dependencies = [
+ [[package]]
+ name = "epaint"
+ version = "0.33.0"
+-source = "git+https://github.com/afishhh/egui?rev=f5d9f00117b3f8ff0af59924151fa2b9b584ce7d#f5d9f00117b3f8ff0af59924151fa2b9b584ce7d"
+ dependencies = [
+  "ab_glyph",
+  "ahash",
+@@ -1362,7 +1354,6 @@ dependencies = [
+ [[package]]
+ name = "epaint_default_fonts"
+ version = "0.33.0"
+-source = "git+https://github.com/afishhh/egui?rev=f5d9f00117b3f8ff0af59924151fa2b9b584ce7d#f5d9f00117b3f8ff0af59924151fa2b9b584ce7d"
+ 
+ [[package]]
+ name = "equivalent"
+@@ -1603,6 +1594,7 @@ dependencies = [
+  "ureq",
+  "walkdir",
+  "winapi",
++ "winit",
+  "yeslogic-fontconfig-sys",
+  "zip",
+ ]
+diff --git a/Cargo.toml b/Cargo.toml
+index efd5da9..520a8fc 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -84,6 +84,11 @@ yeslogic-fontconfig-sys = "6"
+ 
+ # For loading system fonts and system language detection on Windows
+ # TODO: Switch to windows-rs
++# Android (FTLDroid): only the command-line patcher is used; winit needs an
++# Android backend selected just to compile the GUI code that isn't run.
++[target.'cfg(target_os = "android")'.dependencies]
++winit = { version = "0.30", features = ["android-native-activity"] }
++
+ [target.'cfg(target_os = "windows")'.dependencies]
+ winapi = { version = "0.3", features = ["dwrite", "winnls", "winuser", "winbase", "errhandlingapi", "std"] }
+ 
+@@ -101,9 +106,10 @@ strip = false
+ debug = true
+ 
+ [patch.crates-io]
+-egui = { git = "https://github.com/afishhh/egui", rev = "f5d9f00117b3f8ff0af59924151fa2b9b584ce7d" }
+-eframe = { git = "https://github.com/afishhh/egui", rev = "f5d9f00117b3f8ff0af59924151fa2b9b584ce7d" }
+-epaint = { git = "https://github.com/afishhh/egui", rev = "f5d9f00117b3f8ff0af59924151fa2b9b584ce7d" }
++egui = { path = "D:/FTLDroid/deps/egui-src/egui-f5d9f00117b3f8ff0af59924151fa2b9b584ce7d/crates/egui" }  # FTLDroid: local copy of afishhh/egui@f5d9f00
++eframe = { path = "D:/FTLDroid/deps/egui-src/egui-f5d9f00117b3f8ff0af59924151fa2b9b584ce7d/crates/eframe" }  # FTLDroid: local copy of afishhh/egui@f5d9f00
++epaint = { path = "D:/FTLDroid/deps/egui-src/egui-f5d9f00117b3f8ff0af59924151fa2b9b584ce7d/crates/epaint" }  # FTLDroid: local copy of afishhh/egui@f5d9f00
+ 
+ [workspace]
+ members = ["compare_with_slipstream/normalize_xml"]
++
+diff --git a/src/main.rs b/src/main.rs
+index 2c94ee1..637e604 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -2325,3 +2325,9 @@ struct HsMetadata {
+     required_hyperspace: Option<semver::VersionReq>,
+     overwrites_hyperspace_xml: bool,
+ }
++
++/// Android (FTLDroid): the binary is only run as a command-line patcher, but
++/// winit's native-activity backend references this entry point.
++#[cfg(target_os = "android")]
++#[unsafe(no_mangle)]
++fn android_main(_app: winit::platform::android::activity::AndroidApp) {}

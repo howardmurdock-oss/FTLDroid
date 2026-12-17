@@ -1,0 +1,4 @@
+* text=auto
+*.sh text eol=lf
+# patches must keep their exact bytes (some upstream files use CRLF)
+*.patch -text
