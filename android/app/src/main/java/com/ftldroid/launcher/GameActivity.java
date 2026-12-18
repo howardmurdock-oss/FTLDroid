@@ -26,6 +26,12 @@ import android.widget.TextView;
 import android.widget.LinearLayout;
 import android.view.ViewConfiguration;
 import android.view.HapticFeedbackConstants;
+import android.view.KeyCharacterMap;
+import android.text.InputType;
+import android.view.inputmethod.BaseInputConnection;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputMethodManager;
 import android.util.TypedValue;
 import android.graphics.drawable.GradientDrawable;
 
@@ -81,6 +87,9 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
         sInstance = this;
         mTouchSlop = ViewConfiguration.get(this).getScaledTouchSlop() * 1.5f;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // Lay the game out under the system bars, so Android's bars (shown with the
+        // on-screen keyboard, or by a swipe) overlap the game instead of shrinking it
+        if (android.os.Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
 
         mRoot = new FrameLayout(this);
         mRoot.setBackgroundColor(0xff000000);
@@ -99,6 +108,10 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM | Gravity.START));
         setContentView(mRoot);
+        mRoot.setOnApplyWindowInsetsListener((v, insets) -> {
+            onImeInsets(insets);
+            return insets;
+        });
         hideSystemBars();
 
         new Thread(this::prepareAndStart, "ftl-prepare").start();
@@ -133,7 +146,94 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
             if (mStarted) setCursorHidden(!mTrackpad);
         });
         bar.addView(mModeButton);
+        if (getSharedPreferences("input", MODE_PRIVATE).getBoolean("console_button", false)) {
+            TextView console = (TextView) makeKeyButton("Console", 0);
+            console.setOnTouchListener(null);
+            console.setOnClickListener(v -> {
+                if (!mStarted) return;
+                v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                toggleConsole();
+            });
+            bar.addView(console);
+        }
         return bar;
+    }
+
+    // ------------------------------------------------------------- console
+    /** True while the Console button has the console and the on-screen keyboard open. */
+    private boolean mConsoleOpen;
+    private View mKeyboardTarget;
+
+    /**
+     * An invisible view the on-screen keyboard types into. TYPE_NULL makes the
+     * keyboard send plain key events, which dispatchKeyEvent passes to the game.
+     */
+    private View keyboardTarget() {
+        if (mKeyboardTarget == null) {
+            mKeyboardTarget = new View(this) {
+                @Override public boolean onCheckIsTextEditor() { return true; }
+                @Override public InputConnection onCreateInputConnection(EditorInfo info) {
+                    info.inputType = InputType.TYPE_NULL;
+                    info.imeOptions = EditorInfo.IME_FLAG_NO_FULLSCREEN | EditorInfo.IME_FLAG_NO_EXTRACT_UI;
+                    return new BaseInputConnection(this, false);
+                }
+            };
+            mKeyboardTarget.setFocusable(true);
+            mKeyboardTarget.setFocusableInTouchMode(true);
+            mRoot.addView(mKeyboardTarget, new FrameLayout.LayoutParams(1, 1));
+        }
+        return mKeyboardTarget;
+    }
+
+    /** Opens the console (FTL's backslash key) with the keyboard, or closes both (Esc). */
+    private void toggleConsole() {
+        View target = keyboardTarget();
+        if (!mConsoleOpen) {
+            tapKey(KeyEvent.KEYCODE_BACKSLASH);
+            mConsoleOpen = true;
+            target.requestFocus();
+            getSystemService(InputMethodManager.class).showSoftInput(target, 0);
+        } else {
+            tapKey(KeyEvent.KEYCODE_ESCAPE);
+            closeConsoleKeyboard();
+        }
+    }
+
+    private void closeConsoleKeyboard() {
+        mConsoleOpen = false;
+        if (mKeyboardTarget != null) {
+            getSystemService(InputMethodManager.class)
+                    .hideSoftInputFromWindow(mKeyboardTarget.getWindowToken(), 0);
+            mKeyboardTarget.clearFocus();
+        }
+        hideSystemBars();
+    }
+
+    private boolean mImeVisible;
+
+    /**
+     * Keeps the buttons usable above the on-screen keyboard, and closes the console
+     * when the keyboard is closed some other way (its own hide key, Back).
+     */
+    private void onImeInsets(WindowInsets insets) {
+        boolean visible = insets.isVisible(WindowInsets.Type.ime());
+        int imeHeight = insets.getInsets(WindowInsets.Type.ime()).bottom;
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mButtonBar.getLayoutParams();
+        int margin = visible ? imeHeight : 0;
+        if (lp.bottomMargin != margin) {
+            lp.bottomMargin = margin;
+            mButtonBar.setLayoutParams(lp);
+        }
+        if (mImeVisible && !visible && mConsoleOpen) {
+            tapKey(KeyEvent.KEYCODE_ESCAPE);
+            closeConsoleKeyboard();
+        }
+        mImeVisible = visible;
+    }
+
+    private void tapKey(int keyCode) {
+        nativeKey(keyCode, true);
+        nativeKey(keyCode, false);
     }
 
     private boolean mCompactButtons;
@@ -220,6 +320,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
                     || e.getActionMasked() == MotionEvent.ACTION_CANCEL) {
                 v.setAlpha(1f);
                 nativeKey(keyCode, false);
+                if (keyCode == KeyEvent.KEYCODE_ESCAPE && mConsoleOpen) closeConsoleKeyboard();
             }
             return true;
         });
@@ -663,6 +764,21 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
+        // text the keyboard sends in one piece: replay it as key presses
+        if (mStarted && e.getAction() == KeyEvent.ACTION_MULTIPLE
+                && e.getKeyCode() == KeyEvent.KEYCODE_UNKNOWN && e.getCharacters() != null) {
+            KeyEvent[] keys = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD)
+                    .getEvents(e.getCharacters().toCharArray());
+            if (keys != null) {
+                for (KeyEvent k : keys)
+                    if (k.getAction() == KeyEvent.ACTION_DOWN || k.getAction() == KeyEvent.ACTION_UP)
+                        nativeKey(k.getKeyCode(), k.getAction() == KeyEvent.ACTION_DOWN);
+                return true;
+            }
+        }
+        // Esc closes the console, so the keyboard goes with it
+        if (mConsoleOpen && e.getKeyCode() == KeyEvent.KEYCODE_ESCAPE && e.getAction() == KeyEvent.ACTION_UP)
+            closeConsoleKeyboard();
         if (mStarted && e.getRepeatCount() == 0
                 && (e.getAction() == KeyEvent.ACTION_DOWN || e.getAction() == KeyEvent.ACTION_UP)) {
             if (nativeKey(e.getKeyCode(), e.getAction() == KeyEvent.ACTION_DOWN)) return true;

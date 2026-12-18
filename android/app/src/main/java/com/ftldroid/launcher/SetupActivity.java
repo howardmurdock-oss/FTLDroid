@@ -161,6 +161,15 @@ public class SetupActivity extends Activity {
         actions.addView(applyButton);
 
         actions.addView(text("Advanced", 18, true));
+        android.widget.CheckBox consoleBox = new android.widget.CheckBox(this);
+        consoleBox.setText("Show a Console button in game (opens the Hyperspace command console "
+                + "with the on-screen keyboard; with a keyboard, press \\ instead)");
+        consoleBox.setTextColor(Color.WHITE);
+        consoleBox.setChecked(getSharedPreferences("input", MODE_PRIVATE).getBoolean("console_button", false));
+        // commit(): the game runs in another process and reads this when it starts
+        consoleBox.setOnCheckedChangeListener((v, on) -> getSharedPreferences("input", MODE_PRIVATE)
+                .edit().putBoolean("console_button", on).commit());
+        actions.addView(consoleBox);
         actions.addView(button("Replace ftl.dat with a pre-built one…", v -> pick(REQ_DAT)));
         restoreDatButton = button("Restore vanilla ftl.dat", v -> runWork(() ->
                 installer.restoreVanillaFtlDat(this::work)));

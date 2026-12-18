@@ -24,6 +24,21 @@ downloads the game from your Steam account, or imports files you already have.
 
   The Steam refresh token is stored encrypted with the Android Keystore. The password is never stored.
 
+## Command console
+
+With Hyperspace (Multiverse turns its console on), press backslash (`\`) on a
+hardware keyboard during a run to open the command console.
+
+Without a keyboard, turn on **Advanced → Show a Console button in game** in the
+launcher. A Console button then appears next to Esc and Pause:
+
+- Tapping it opens the console together with the on-screen keyboard.
+- Tapping it again, pressing Esc, or hiding the keyboard closes both.
+- While the keyboard is up, the buttons move to sit just above it.
+
+The game is drawn edge to edge, so the keyboard and Android's bars overlap it
+instead of shrinking it.
+
 ## Save slots
 
 `app/saves/ftldroid_saves.c` is a small x86-64 library that Box64 preloads into

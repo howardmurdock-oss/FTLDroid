@@ -28,6 +28,7 @@
             android:name=".GameActivity"
             android:exported="false"
             android:process=":game"
+            android:windowSoftInputMode="adjustNothing|stateHidden"
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
             android:screenOrientation="sensorLandscape"
             android:resizeableActivity="false"
