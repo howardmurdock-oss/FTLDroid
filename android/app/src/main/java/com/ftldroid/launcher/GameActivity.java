@@ -132,6 +132,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
     /** Esc, Pause (Space) and the touch/trackpad toggle; placed by placeButtonBar(). */
     private LinearLayout buildButtonBar() {
         mTrackpad = getSharedPreferences("input", MODE_PRIVATE).getBoolean("trackpad", false);
+        mTapMovesCrew = getSharedPreferences("input", MODE_PRIVATE).getBoolean("tap_moves_crew", true);
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.addView(makeKeyButton("Esc", KeyEvent.KEYCODE_ESCAPE));
@@ -552,9 +553,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
             case MotionEvent.ACTION_CANCEL:
                 mInputHandler.removeCallbacks(mLongPress);
                 if (mTouchState == TOUCH_PENDING && e.getActionMasked() == MotionEvent.ACTION_UP) {
-                    final int sx = mDownX, sy = mDownY;
-                    schedule(() -> nativeButton(1, true, sx, sy), INPUT_GAP_MS);
-                    schedule(() -> nativeButton(1, false, sx, sy), INPUT_GAP_MS);
+                    tapClick(mDownX, mDownY);
                 } else if (mTouchState == TOUCH_DRAGGING) {
                     schedule(() -> nativeMotion(x, y), 0);
                     schedule(() -> nativeButton(1, false, x, y), INPUT_GAP_MS);
@@ -607,8 +606,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
                 final int cx = mCurX, cy = mCurY;
                 boolean up = e.getActionMasked() == MotionEvent.ACTION_UP;
                 if (up && (mTouchState == TOUCH_PENDING || mTouchState == TOUCH_DRAG_ARMED)) {
-                    schedule(() -> nativeButton(1, true, cx, cy), INPUT_GAP_MS);
-                    schedule(() -> nativeButton(1, false, cx, cy), INPUT_GAP_MS);
+                    tapClick(cx, cy);
                     mLastTapUp = mTouchState == TOUCH_PENDING ? SystemClock.uptimeMillis() : 0;
                 } else if (mTouchState == TOUCH_DRAGGING) {
                     schedule(() -> nativeButton(1, false, cx, cy), INPUT_GAP_MS);
@@ -619,6 +617,24 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
         }
         return true;
     }
+
+    /**
+     * A finger tap: a left click, marked first with F15 when "tap a room to
+     * move crew" is on, so FTLDroid's Hyperspace script can tell it from a
+     * mouse click and turn it into a move order where that fits.
+     */
+    private void tapClick(int x, int y) {
+        if (mTapMovesCrew) {
+            schedule(() -> nativeKey(FTL_KEY_TAP_MARK, true), INPUT_GAP_MS);
+            schedule(() -> nativeKey(FTL_KEY_TAP_MARK, false), 0);
+        }
+        schedule(() -> nativeButton(1, true, x, y), INPUT_GAP_MS);
+        schedule(() -> nativeButton(1, false, x, y), INPUT_GAP_MS);
+    }
+
+    /** Private key code the shim maps to F15 (see ftl_x11.c). */
+    private static final int FTL_KEY_TAP_MARK = 0x10000;
+    private boolean mTapMovesCrew;
 
     private boolean movedPastSlop(MotionEvent e) {
         float dx = e.getRawX() - mDownRawX, dy = e.getRawY() - mDownRawY;

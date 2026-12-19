@@ -170,6 +170,14 @@ public class SetupActivity extends Activity {
         consoleBox.setOnCheckedChangeListener((v, on) -> getSharedPreferences("input", MODE_PRIVATE)
                 .edit().putBoolean("console_button", on).commit());
         actions.addView(consoleBox);
+        android.widget.CheckBox tapMoveBox = new android.widget.CheckBox(this);
+        tapMoveBox.setText("Tap a room to move selected crew there (instead of holding for a "
+                + "right-click; needs Hyperspace)");
+        tapMoveBox.setTextColor(Color.WHITE);
+        tapMoveBox.setChecked(getSharedPreferences("input", MODE_PRIVATE).getBoolean("tap_moves_crew", true));
+        tapMoveBox.setOnCheckedChangeListener((v, on) -> getSharedPreferences("input", MODE_PRIVATE)
+                .edit().putBoolean("tap_moves_crew", on).commit());
+        actions.addView(tapMoveBox);
         actions.addView(button("Replace ftl.dat with a pre-built one…", v -> pick(REQ_DAT)));
         restoreDatButton = button("Restore vanilla ftl.dat", v -> runWork(() ->
                 installer.restoreVanillaFtlDat(this::work)));

@@ -157,9 +157,15 @@ final class ModManager {
         return installer.props();
     }
 
-    /** True when the mod list changed since the last successful apply. */
+    /**
+     * True when the mod list changed since the last successful apply, or when a
+     * Hyperspace ftl.dat lacks this version of FTLDroid's touch helper script.
+     */
     boolean isDirty() {
-        return "true".equals(state().getProperty("mods_dirty", "false"));
+        Properties p = state();
+        if ("true".equals(p.getProperty("mods_dirty", "false"))) return true;
+        return installer.hyperspace() != null && p.getProperty("mods_applied") != null
+                && !TOUCH_MOD_VERSION.equals(p.getProperty("touch_mod", ""));
     }
 
     private void markDirty(boolean dirty) throws IOException {
@@ -374,6 +380,8 @@ final class ModManager {
             if (!hs.bundlesBaseXml) args.add(hsFtl.getAbsolutePath());
         }
         for (Mod m : enabled) args.add(new File(modsDir, m.file).getAbsolutePath());
+        // FTLDroid's own Hyperspace script (tap a room to move crew) goes last
+        if (hs.needed) args.add(buildTouchMod().getAbsolutePath());
 
         p.update(enabled.isEmpty() ? "Restoring vanilla ftl.dat…" : "Patching ftl.dat with " + enabled.size() + " mod(s)…");
         ProcessBuilder pb = new ProcessBuilder(args);
@@ -405,11 +413,39 @@ final class ModManager {
         }
 
         installer.setHyperspaceEnabled(hs.needed);
+        installer.setProperty("touch_mod", hs.needed ? TOUCH_MOD_VERSION : "");
         StringBuilder names = new StringBuilder();
         for (Mod m : enabled) names.append(names.length() > 0 ? ", " : "").append(m.file);
         installer.setProperty("mods_applied", names.toString());
         markDirty(false);
         installer.finish(List.of());
+    }
+
+    // ---------------------------------------------------------- touch helper
+
+    /** Bump when assets/touchmod changes, so existing installs re-apply. */
+    static final String TOUCH_MOD_VERSION = "5";
+    private static final String TOUCH_MOD_ASSETS = "touchmod";
+
+    /** Packs assets/touchmod/ into a mod zip ftlman can apply. */
+    private File buildTouchMod() throws IOException {
+        File out = new File(ctx.getCacheDir(), "FTLDroid touch helper.zip");
+        try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(new FileOutputStream(out))) {
+            addAssetDir(z, TOUCH_MOD_ASSETS, "");
+        }
+        return out;
+    }
+
+    private void addAssetDir(java.util.zip.ZipOutputStream z, String assetPath, String zipPath) throws IOException {
+        String[] children = ctx.getAssets().list(assetPath);
+        if (children == null || children.length == 0) {
+            z.putNextEntry(new ZipEntry(zipPath));
+            try (InputStream in = ctx.getAssets().open(assetPath)) { copy(in, z); }
+            z.closeEntry();
+            return;
+        }
+        for (String c : children)
+            addAssetDir(z, assetPath + "/" + c, zipPath.isEmpty() ? c : zipPath + "/" + c);
     }
 
     private static void copy(InputStream in, OutputStream out) throws IOException {

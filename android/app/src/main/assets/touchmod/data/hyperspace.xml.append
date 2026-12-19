@@ -1,0 +1,3 @@
+<mod:findLike type="scripts">
+	<mod-append:script>data/ftldroid_touch.lua</mod-append:script>
+</mod:findLike>

@@ -39,6 +39,30 @@ launcher. A Console button then appears next to Esc and Pause:
 The game is drawn edge to edge, so the keyboard and Android's bars overlap it
 instead of shrinking it.
 
+## Tap to move crew
+
+With Hyperspace, tapping a room while crew are selected moves them there, so a
+move no longer needs a long press (right-click). The first selected crew member
+goes to the square that was tapped, if it's free, and the rest fill the room's
+free squares. Selected boarders can be moved around the enemy ship the same way.
+
+Every other tap works as before: tapping a crew member selects them, and doors,
+buttons, aiming and open windows are left alone. So are long presses, drags and
+mouse clicks.
+
+How it works:
+
+- When the option is on, the launcher sends F15 just before each finger tap.
+  The shim maps a private key code to F15 for this.
+- A small Hyperspace Lua script, `android/app/src/main/assets/touchmod/`, sees
+  the F15 and decides whether the tap should move crew. If so, it gives the
+  order with `CrewMember:MoveToRoom`. Hyperspace's Lua can't send a right-click.
+- The launcher adds the script whenever it applies mods with Hyperspace.
+
+The option is on by default. Turn it off with **Advanced → Tap a room to move
+selected crew** in the launcher. The change applies the next time the game
+starts.
+
 ## Save slots
 
 `app/saves/ftldroid_saves.c` is a small x86-64 library that Box64 preloads into

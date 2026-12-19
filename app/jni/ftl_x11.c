@@ -229,6 +229,10 @@ static const key_entry g_keys[] = {
     {134,62,0xffc1,0xffc1},{135,63,0xffc2,0xffc2},{136,64,0xffc3,0xffc3},
     {137,65,0xffc4,0xffc4},{138,66,0xffc5,0xffc5},{139,67,0xffc6,0xffc6},
     {140,68,0xffc7,0xffc7},{141,87,0xffc8,0xffc8},{142,88,0xffc9,0xffc9},
+    /* F15 has no Android keycode; the launcher sends it (private code
+       FTL_KEY_TAP_MARK in GameActivity) to mark a finger tap for its
+       Hyperspace touch script. */
+    {0x10000,185,0xffcc,0xffcc},
 };
 
 static void init_keymap(void)
