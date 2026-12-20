@@ -1,0 +1,137 @@
+# Builds the release APK from source.
+#   - Push a tag like v0.3.0: builds, then attaches FTLDroid-0.3.0.apk to a GitHub release.
+#   - Run it by hand (Actions → Release APK → Run workflow): builds and keeps the APK
+#     as a workflow artifact only.
+# The APK holds no game files: players bring their own copy through Steam or an import.
+#
+# Signing: the repository secrets RELEASE_KEYSTORE_BASE64, RELEASE_KEYSTORE_PASSWORD,
+# RELEASE_KEY_ALIAS and RELEASE_KEY_PASSWORD. Without them a manual run signs with a
+# throwaway key (that APK can't update an installed copy), and a tag build fails.
+name: Release APK
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  NDK_VERSION: 28.2.13676358
+  CMAKE_VERSION: 3.31.6
+  GRADLE_VERSION: 9.9.4
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 24
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      - name: Android NDK and CMake
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+              "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION" > /dev/null
+          echo "$ANDROID_HOME/cmake/$CMAKE_VERSION/bin" >> "$GITHUB_PATH"
+          echo "FTLDROID_SDK=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Rust nightly
+        run: |
+          source app/env.sh
+          rustup toolchain install "$RUST_NIGHTLY" --profile minimal --target aarch64-linux-android
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src/ftlman/target
+          key: cargo-${{ hashFiles('app/env.sh', 'patches/ftlman.patch') }}
+
+      - name: Fetch upstream sources
+        run: bash app/fetch-sources.sh
+
+      - name: Build Box64 and gl4es
+        run: bash app/build-upstream.sh
+
+      - name: Build native shims
+        run: bash app/build-native.sh
+
+      - name: Build save-slot plugin
+        run: bash app/build-saves.sh
+
+      - name: Build ftlman
+        run: bash app/build-ftlman.sh
+
+      - name: Version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            name=${GITHUB_REF_NAME#v}
+          else
+            name=0.0.0-ci.${GITHUB_RUN_NUMBER}+${GITHUB_SHA::7}
+          fi
+          echo "FTLDROID_VERSION_NAME=$name" >> "$GITHUB_ENV"
+          # above the hand-built APKs' versionCode (2), and rising with each run
+          echo "FTLDROID_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          ks="$RUNNER_TEMP/release.keystore"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$ks"
+            {
+              echo "FTLDROID_KEYSTORE=$ks"
+              echo "FTLDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "FTLDROID_KEY_ALIAS=$KEY_ALIAS"
+              echo "FTLDROID_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "::error::Release signing secrets are not set"; exit 1
+          else
+            echo "::warning::No release signing secrets: signing with a throwaway key"
+            pw=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore "$ks" -storepass "$pw" -keypass "$pw" -alias ci \
+                -keyalg RSA -keysize 2048 -validity 1 -dname "CN=FTLDroid CI test" > /dev/null
+            {
+              echo "FTLDROID_KEYSTORE=$ks"
+              echo "FTLDROID_KEYSTORE_PASSWORD=$pw"
+              echo "FTLDROID_KEY_ALIAS=ci"
+              echo "FTLDROID_KEY_PASSWORD=$pw"
+            } >> "$GITHUB_ENV"
+          fi
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          gradle --no-daemon assembleRelease
+          mkdir -p ../dist
+          cp app/build/outputs/apk/release/app-release.apk "../dist/FTLDroid-$FTLDROID_VERSION_NAME.apk"
+          ls -la ../dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FTLDroid-apk
+          path: dist/*.apk
+
+      - name: GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.apk --title "FTLDroid $GITHUB_REF_NAME" --generate-notes

@@ -5,12 +5,17 @@
 !/.gitattributes
 !/README.md
 !/patches/
+!/.github/
 
 # native shims and build scripts
 !/app/
 /app/*
 !/app/jni/
 !/app/saves/
+!/app/env.sh
+!/app/fetch-sources.sh
+!/app/build-all.sh
+!/app/build-upstream.sh
 !/app/build-native.sh
 !/app/build-saves.sh
 !/app/build-ftlman.sh

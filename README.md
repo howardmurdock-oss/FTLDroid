@@ -130,20 +130,31 @@ Builds the library as `libgl4es.so`.
 
 ## Building
 
+Release APKs are built by GitHub Actions (`.github/workflows/release.yml`):
+pushing a tag such as `v0.3.0` builds everything from source and attaches the
+APK to a GitHub release. To build it yourself:
+
 Requirements:
-- Android SDK, with NDK 28.2 and CMake 3.31;
+- Android SDK, with NDK 28.2 and CMake 3.31 (Ninja comes with it);
 - JDK 24 and Gradle 9.9;
-- Rust nightly, with the `aarch64-linux-android` target, for ftlman.
+- Rust nightly (`nightly-2026-12-17`), with the `aarch64-linux-android` target, for ftlman;
+- bash, git, curl, and `ar` and `tar` (Linux, or Git Bash on Windows).
 
-The scripts currently use absolute paths under `D:/FTLDroid` and `D:/Android/Sdk`. Change them for other machines.
+`app/env.sh` holds the paths and pinned versions. Set `FTLDROID_SDK` to your
+Android SDK if it isn't `ANDROID_HOME` (on Windows the default is `D:/Android/Sdk`).
 
-1. Build Box64 for Android ARM64. Build both the `box64` executable (`build/box64`) and the shared library (`build/box64-shared`, `ninja box64android`) with `-DBOX64_ANDROID_SHARED=ON`.
-2. Build gl4es for Android ARM64.
-3. Build the native shims and copy the libraries into the app: `bash app/build-native.sh`.
-4. Build ftlman: `bash app/build-ftlman.sh`. Build the save-slot plugin: `bash app/build-saves.sh`.
-5. Put the x86-64 `libstdc++.so.6` and `libgcc_s.so.1` in `android/app/src/main/assets/x86_64/`. They come from Debian's `libstdc++6` and `libgcc-s1`, version 14.2.0-19, amd64.
-6. Create a signing key at `app/debug.keystore`, or change `signingConfigs` in `android/app/build.gradle.kts`.
-7. Build the APK: in `android/`, run `gradle assembleDebug`.
+1. `bash app/build-all.sh`. This runs, in order:
+   - `fetch-sources.sh`: clones Box64, gl4es and ftlman at pinned commits into
+     `src/` and applies `patches/`; downloads ftlman's egui fork and Debian's
+     x86-64 `libstdc++6` and `libgcc-s1` (14.2.0-19, checked by SHA-256);
+   - `build-upstream.sh`: Box64 (`libbox64.so`) and gl4es, with CMake;
+   - `build-native.sh`: the shims, and copies everything into `jniLibs` and `assets`;
+   - `build-saves.sh`: the save-slot plugin;
+   - `build-ftlman.sh`: ftlman.
+2. Create a signing key at `app/debug.keystore` (alias `ftldroid`, password `android`),
+   or set `FTLDROID_KEYSTORE`, `FTLDROID_KEYSTORE_PASSWORD`, `FTLDROID_KEY_ALIAS` and
+   `FTLDROID_KEY_PASSWORD`.
+3. Build the APK: in `android/`, run `gradle assembleDebug` (or `assembleRelease`).
 
 ## Licenses
 

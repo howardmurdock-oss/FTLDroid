@@ -83,7 +83,7 @@ index bafd042..c97aa01 100644
   "zip",
  ]
 diff --git a/Cargo.toml b/Cargo.toml
-index efd5da9..520a8fc 100644
+index efd5da9..cbe2c0b 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -84,6 +84,11 @@ yeslogic-fontconfig-sys = "6"
@@ -105,9 +105,9 @@ index efd5da9..520a8fc 100644
 -egui = { git = "https://github.com/afishhh/egui", rev = "f5d9f00117b3f8ff0af59924151fa2b9b584ce7d" }
 -eframe = { git = "https://github.com/afishhh/egui", rev = "f5d9f00117b3f8ff0af59924151fa2b9b584ce7d" }
 -epaint = { git = "https://github.com/afishhh/egui", rev = "f5d9f00117b3f8ff0af59924151fa2b9b584ce7d" }
-+egui = { path = "D:/FTLDroid/deps/egui-src/egui-f5d9f00117b3f8ff0af59924151fa2b9b584ce7d/crates/egui" }  # FTLDroid: local copy of afishhh/egui@f5d9f00
-+eframe = { path = "D:/FTLDroid/deps/egui-src/egui-f5d9f00117b3f8ff0af59924151fa2b9b584ce7d/crates/eframe" }  # FTLDroid: local copy of afishhh/egui@f5d9f00
-+epaint = { path = "D:/FTLDroid/deps/egui-src/egui-f5d9f00117b3f8ff0af59924151fa2b9b584ce7d/crates/epaint" }  # FTLDroid: local copy of afishhh/egui@f5d9f00
++egui = { path = "../../deps/egui-src/egui-f5d9f00117b3f8ff0af59924151fa2b9b584ce7d/crates/egui" }  # FTLDroid: local copy of afishhh/egui@f5d9f00
++eframe = { path = "../../deps/egui-src/egui-f5d9f00117b3f8ff0af59924151fa2b9b584ce7d/crates/eframe" }  # FTLDroid: local copy of afishhh/egui@f5d9f00
++epaint = { path = "../../deps/egui-src/egui-f5d9f00117b3f8ff0af59924151fa2b9b584ce7d/crates/epaint" }  # FTLDroid: local copy of afishhh/egui@f5d9f00
  
  [workspace]
  members = ["compare_with_slipstream/normalize_xml"]

@@ -5,29 +5,30 @@
 # Android only lets apps execute files from their native library folder, and
 # only lib*.so files are unpacked there - hence the name.
 #
-# ftlman's egui fork comes from a local copy via [patch] in its Cargo.toml;
-# its zip fork from a local bare clone in D:/FTLDroid/deps/git, redirected
-# (GIT_CONFIG_*), because fetching them through Cargo was unreliable here.
-# Needs the nightly toolchain (ftlman README: silpkg uses unstable features).
+# ftlman's egui fork comes from deps/egui-src via [patch] in its Cargo.toml
+# (app/fetch-sources.sh). If deps/git/zip2.git exists, its zip fork comes
+# from that local bare clone, because fetching it through Cargo was
+# unreliable on the Windows build machine.
+# Needs Rust nightly (ftlman README: silpkg uses unstable features).
 set -euo pipefail
-
-NDK=D:/Android/Sdk/ndk/28.2.13676358
-TC=$NDK/toolchains/llvm/prebuilt/windows-x86_64/bin
-OUT=/d/FTLDroid/android/app/src/main/jniLibs/arm64-v8a
-G=D:/FTLDroid/deps/git
+source "$(dirname "$0")/env.sh"
 
 export CARGO_NET_GIT_FETCH_WITH_CLI=true
-export GIT_CONFIG_COUNT=1
-export GIT_CONFIG_KEY_0="url.file:///$G/zip2.git.insteadOf" GIT_CONFIG_VALUE_0="https://github.com/afishhh/zip2"
+G=$FTLDROID_ROOT/deps/git
+if [ -d "$G/zip2.git" ]; then
+    export GIT_CONFIG_COUNT=1
+    export GIT_CONFIG_KEY_0="url.file:///$(native_path "$G")/zip2.git.insteadOf"
+    export GIT_CONFIG_VALUE_0="https://github.com/afishhh/zip2"
+fi
 
-export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TC/aarch64-linux-android29-clang.cmd"
-export CC_aarch64_linux_android="$TC/aarch64-linux-android29-clang.cmd"
-export CXX_aarch64_linux_android="$TC/aarch64-linux-android29-clang++.cmd"
-export AR_aarch64_linux_android="$TC/llvm-ar.exe"
-export ANDROID_NDK_HOME="$NDK"
+export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$(native_path "$ANDROID_CC")
+export CC_aarch64_linux_android=$(native_path "$ANDROID_CC")
+export CXX_aarch64_linux_android=$(native_path "$ANDROID_CXX")
+export AR_aarch64_linux_android=$(native_path "$TC/llvm-ar$EXE")
+export ANDROID_NDK_HOME=$(native_path "$FTLDROID_NDK")
 
-cd /d/FTLDroid/src/ftlman
-cargo +nightly build --release --target aarch64-linux-android
-mkdir -p "$OUT"
-cp target/aarch64-linux-android/release/ftlman "$OUT/libftlman.so"
-ls -la "$OUT/libftlman.so"
+cd "$FTLDROID_ROOT/src/ftlman"
+cargo "+$RUST_NIGHTLY" build --release --target aarch64-linux-android
+mkdir -p "$JNILIBS"
+cp target/aarch64-linux-android/release/ftlman "$JNILIBS/libftlman.so"
+ls -la "$JNILIBS/libftlman.so"

@@ -10,17 +10,19 @@ android {
         applicationId = "com.ftldroid.launcher"
         minSdk = 29
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.2-test"
+        // CI sets these from the release tag (.github/workflows/release.yml)
+        versionCode = (System.getenv("FTLDROID_VERSION_CODE") ?: "2").toInt()
+        versionName = System.getenv("FTLDROID_VERSION_NAME") ?: "0.2-test"
         ndk { abiFilters += "arm64-v8a" }
     }
 
     signingConfigs {
+        // app/debug.keystore by default (not in the repository); CI passes its own
         create("local") {
-            storeFile = file("D:/FTLDroid/app/debug.keystore")
-            storePassword = "android"
-            keyAlias = "ftldroid"
-            keyPassword = "android"
+            storeFile = file(System.getenv("FTLDROID_KEYSTORE") ?: "../../app/debug.keystore")
+            storePassword = System.getenv("FTLDROID_KEYSTORE_PASSWORD") ?: "android"
+            keyAlias = System.getenv("FTLDROID_KEY_ALIAS") ?: "ftldroid"
+            keyPassword = System.getenv("FTLDROID_KEY_PASSWORD") ?: "android"
         }
     }
 
