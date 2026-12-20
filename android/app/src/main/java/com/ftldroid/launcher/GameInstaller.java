@@ -29,7 +29,7 @@ import java.util.zip.ZipInputStream;
  *   ftl.dat.vanilla                                       (Steam download's ftl.dat, if any)
  *   Hyperspace.1.6.1x.amd64.so, liblua5.3.so.0           (optional mod loader)
  *   x86_64/libstdc++.so.6, x86_64/libgcc_s.so.1          (bundled runtime, for Hyperspace)
- *   x86_64/libftldroid_saves.so                          (save slots, always preloaded)
+ *   x86_64/libftldroid_saves.so                          (save slots, preloaded if turned on)
  *   install.properties                                    (detected build and options)
  */
 final class GameInstaller {

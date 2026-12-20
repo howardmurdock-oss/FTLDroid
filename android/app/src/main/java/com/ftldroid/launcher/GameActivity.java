@@ -387,13 +387,16 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
             env.add("LANG=C");
             env.add("BOX64_ANDROID_LIBMAP=" + mapDir.getAbsolutePath());
             env.add("BOX64_LD_LIBRARY_PATH=" + gamePath + ":" + gamePath + "/amd64:" + gamePath + "/x86_64");
-            // Save slots (app/saves). It reads the game's symbol table from FTLDROID_FTL_EXE.
-            // A failure here only costs the save slots, so the game still starts.
+            // Save slots (app/saves), if turned on in the launcher. It reads the game's symbol
+            // table from FTLDROID_FTL_EXE. A failure here only costs the save slots, so the game
+            // still starts. Turning them off leaves the saved slots on disk.
             String saves = null;
-            try {
-                saves = installer.installSavesPlugin();
-            } catch (IOException e) {
-                Log.w(TAG, "save slots unavailable", e);
+            if (getSharedPreferences("input", MODE_PRIVATE).getBoolean("save_slots", false)) {
+                try {
+                    saves = installer.installSavesPlugin();
+                } catch (IOException e) {
+                    Log.w(TAG, "save slots unavailable", e);
+                }
             }
             List<String> preload = new ArrayList<>();
             if (hyperspace != null) preload.add(gamePath + "/" + hyperspace);

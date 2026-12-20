@@ -67,7 +67,8 @@ starts.
 
 `app/saves/ftldroid_saves.c` is a small x86-64 library that Box64 preloads into
 the game, with or without Hyperspace. It adds 8 save slots that a lost run
-doesn't delete:
+doesn't delete. It's off by default; turn it on under **Advanced → Save slots** in
+the launcher:
 
 - **Pause menu.** A SAVE/LOAD button between CONTROLS and SAVE+QUIT opens the slot window.
 - **Game-over screen.** LOAD GAME, next to STATS, can load a slot after you lose.

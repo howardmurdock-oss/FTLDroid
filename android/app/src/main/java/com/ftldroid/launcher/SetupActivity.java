@@ -178,6 +178,14 @@ public class SetupActivity extends Activity {
         tapMoveBox.setOnCheckedChangeListener((v, on) -> getSharedPreferences("input", MODE_PRIVATE)
                 .edit().putBoolean("tap_moves_crew", on).commit());
         actions.addView(tapMoveBox);
+        android.widget.CheckBox savesBox = new android.widget.CheckBox(this);
+        savesBox.setText("Save slots: add SAVE/LOAD to the pause menu and LOAD GAME to the "
+                + "game-over screen, with 8 slots a lost run doesn't delete");
+        savesBox.setTextColor(Color.WHITE);
+        savesBox.setChecked(getSharedPreferences("input", MODE_PRIVATE).getBoolean("save_slots", false));
+        savesBox.setOnCheckedChangeListener((v, on) -> getSharedPreferences("input", MODE_PRIVATE)
+                .edit().putBoolean("save_slots", on).commit());
+        actions.addView(savesBox);
         actions.addView(button("Replace ftl.dat with a pre-built one…", v -> pick(REQ_DAT)));
         restoreDatButton = button("Restore vanilla ftl.dat", v -> runWork(() ->
                 installer.restoreVanillaFtlDat(this::work)));
