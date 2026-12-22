@@ -50,7 +50,8 @@ public class SetupActivity extends Activity {
     private TokenStore tokens;
     private TextView statusText, workText;
     private ProgressBar progressBar;
-    private Button playButton, updateButton, signOutButton, restoreDatButton, removeHsButton;
+    private Button playButton, updateButton, signOutButton, restoreDatButton, removeHsButton, shortcutButton;
+    private boolean shortcutPublished;
     private LinearLayout actions;
     private volatile boolean busy;
     private volatile Thread worker;
@@ -70,6 +71,40 @@ public class SetupActivity extends Activity {
         // installs from earlier test builds have no install.properties yet
         if (installer.isInstalled() && !installer.file("install.properties").isFile())
             runWork(() -> installer.finish(List.of()));
+        playIfAsked(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        playIfAsked(intent);
+    }
+
+    /** The home-screen shortcut sends us here when the game can't start directly (PlayActivity). */
+    private void playIfAsked(Intent intent) {
+        if (intent == null || !intent.getBooleanExtra(PlayActivity.EXTRA_PLAY, false)) return;
+        intent.removeExtra(PlayActivity.EXTRA_PLAY);
+        if (installer.isInstalled() && !busy) play();
+    }
+
+    /**
+     * Once the game files (with their icon) are installed: keeps the shortcut current,
+     * and offers it for the home screen the first time.
+     */
+    private void updateShortcut() {
+        boolean available = HomeShortcut.available(installer);
+        shortcutButton.setVisibility(available ? View.VISIBLE : View.GONE);
+        if (!available || busy || !installer.isInstalled()) return;
+        if (!shortcutPublished) {
+            HomeShortcut.publish(this, installer);
+            shortcutPublished = true;
+        }
+        android.content.SharedPreferences prefs = getSharedPreferences("input", MODE_PRIVATE);
+        if (!prefs.getBoolean("shortcut_offered", false)) {
+            prefs.edit().putBoolean("shortcut_offered", true).apply();
+            if (!HomeShortcut.pinned(this)) HomeShortcut.requestPin(this, installer);
+        }
     }
 
     // ------------------------------------------------------------------ UI
@@ -192,6 +227,11 @@ public class SetupActivity extends Activity {
         actions.addView(restoreDatButton);
         removeHsButton = button("Remove Hyperspace (play vanilla)", v -> runWork(installer::removeHyperspace));
         actions.addView(removeHsButton);
+        shortcutButton = button("Add an FTL shortcut to the home screen (opens the game directly)", v -> {
+            if (!HomeShortcut.requestPin(this, installer))
+                workText.setText("This home screen doesn't support adding shortcuts.");
+        });
+        actions.addView(shortcutButton);
 
         TextView notice = text("No game files are included in this app. Steam sign-in talks to Valve's "
                 + "servers directly; your password is never stored. Third-party notices: "
@@ -215,6 +255,7 @@ public class SetupActivity extends Activity {
         removeHsButton.setVisibility(installer.hyperspace() != null ? View.VISIBLE : View.GONE);
         for (int i = 0; i < actions.getChildCount(); i++) actions.getChildAt(i).setEnabled(!busy);
         refreshMods();
+        updateShortcut();
         if (busy) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }

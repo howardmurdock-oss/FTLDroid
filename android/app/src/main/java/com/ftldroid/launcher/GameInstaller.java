@@ -30,6 +30,7 @@ import java.util.zip.ZipInputStream;
  *   Hyperspace.1.6.1x.amd64.so, liblua5.3.so.0           (optional mod loader)
  *   x86_64/libstdc++.so.6, x86_64/libgcc_s.so.1          (bundled runtime, for Hyperspace)
  *   x86_64/libftldroid_saves.so                          (save slots, preloaded if turned on)
+ *   exe_icon.bmp                                          (the game's icon, for the home-screen shortcut)
  *   install.properties                                    (detected build and options)
  */
 final class GameInstaller {
@@ -39,6 +40,8 @@ final class GameInstaller {
 
     static final String HS_1613 = "Hyperspace.1.6.13.amd64.so";
     static final String HS_1612 = "Hyperspace.1.6.12.amd64.so";
+    /** The game's own 64x64 icon, from the Linux release's data/ folder. */
+    static final String ICON = "exe_icon.bmp";
     static final String LUA = "liblua5.3.so.0";
 
     interface Progress {
@@ -149,6 +152,7 @@ final class GameInstaller {
             case HS_1613:
             case HS_1612:
             case LUA:
+            case ICON:
                 return name;
             case "libsteam_api.so":
                 return p.contains("amd64/") ? "amd64/libsteam_api.so" : null;
@@ -239,6 +243,8 @@ final class GameInstaller {
         move(new File(data, "FTL.amd64"), file("FTL.amd64"));
         File lib = new File(data, "amd64/libsteam_api.so");
         if (lib.isFile()) move(lib, file("amd64/libsteam_api.so"));
+        File icon = new File(data, ICON);
+        if (icon.isFile()) move(icon, file(ICON));
         move(new File(data, "ftl.dat"), file("ftl.dat.vanilla"));
         if (!file("ftl.dat").isFile()) {
             try (InputStream in = new FileInputStream(file("ftl.dat.vanilla"))) {

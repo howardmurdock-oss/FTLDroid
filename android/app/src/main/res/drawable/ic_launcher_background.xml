@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Deep space with a faint nebula and a few stars. 108x108 adaptive-icon canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#0A0F24" android:pathData="M0,0h108v108h-108z" />
+    <path android:fillColor="#1B2557" android:fillAlpha="0.7"
+        android:pathData="M30,70m-38,0a38,38 0,1 1,76 0a38,38 0,1 1,-76 0" />
+    <path android:fillColor="#3A2A6B" android:fillAlpha="0.45"
+        android:pathData="M78,36m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M28,30m-0.9,0a0.9,0.9 0,1 1,1.8 0a0.9,0.9 0,1 1,-1.8 0
+            M80,78m-0.8,0a0.8,0.8 0,1 1,1.6 0a0.8,0.8 0,1 1,-1.6 0
+            M64,26m-0.6,0a0.6,0.6 0,1 1,1.2 0a0.6,0.6 0,1 1,-1.2 0
+            M38,82m-0.6,0a0.6,0.6 0,1 1,1.2 0a0.6,0.6 0,1 1,-1.2 0
+            M86,58m-0.7,0a0.7,0.7 0,1 1,1.4 0a0.7,0.7 0,1 1,-1.4 0
+            M24,58m-0.5,0a0.5,0.5 0,1 1,1 0a0.5,0.5 0,1 1,-1 0
+            M50,22m-0.5,0a0.5,0.5 0,1 1,1 0a0.5,0.5 0,1 1,-1 0
+            M70,86m-0.5,0a0.5,0.5 0,1 1,1 0a0.5,0.5 0,1 1,-1 0" />
+</vector>

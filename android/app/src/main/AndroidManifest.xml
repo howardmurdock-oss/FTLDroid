@@ -6,6 +6,8 @@
 
     <application
         android:label="FTL (Android launcher)"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:hasCode="true"
         android:largeHeap="true"
         android:appCategory="game"
@@ -22,6 +24,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Opened by the "FTL" home-screen shortcut (HomeShortcut): starts the game directly. -->
+        <activity
+            android:name=".PlayActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:excludeFromRecents="true"
+            android:noHistory="true" />
 
         <!-- The game runs in its own process so quitting FTL returns to the setup screen. -->
         <activity

@@ -63,6 +63,15 @@ The option is on by default. Turn it off with **Advanced → Tap a room to move
 selected crew** in the launcher. The change applies the next time the game
 starts.
 
+## Icon and home-screen shortcut
+
+The app's own icon is an original drawing (`android/app/src/main/res/`). Once the
+game files are installed, the launcher offers an "FTL" home-screen shortcut with
+the game's real icon, read at runtime from the Linux release's `data/exe_icon.bmp`.
+It opens the game directly; if mod changes haven't been applied yet, it opens the
+launcher first. Android doesn't let apps change their app-list icon at runtime, so
+the shortcut is how the real icon appears. A button under Advanced adds it again.
+
 ## Save slots
 
 `app/saves/ftldroid_saves.c` is a small x86-64 library that Box64 preloads into

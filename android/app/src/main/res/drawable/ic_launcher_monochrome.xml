@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Silhouette for Android's themed icons -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.84" android:scaleY="0.84" android:pivotX="54" android:pivotY="54">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.6" android:strokeLineCap="round"
+        android:pathData="M22,47h9 M19,54h8 M22,61h9" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M45,45L53,32L60,33L59,46Z M45,63L53,76L60,75L59,62Z
+            M35,54L48,44L71,47L84,54L71,61L48,64Z M27,50.5L36,49.5L36,58.5L27,57.5Q24,54 27,50.5Z" />
+    </group>
+</vector>
