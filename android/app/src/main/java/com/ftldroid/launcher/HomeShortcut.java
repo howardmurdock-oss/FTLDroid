@@ -2,14 +2,20 @@ package com.ftldroid.launcher;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
+import android.graphics.Shader;
 import android.graphics.drawable.Icon;
 import android.util.Log;
 
@@ -61,7 +67,7 @@ final class HomeShortcut {
     }
 
     private static ShortcutInfo build(Context ctx, GameInstaller installer) {
-        Icon icon = icon(installer.file(GameInstaller.ICON));
+        Icon icon = icon(ctx, installer.file(GameInstaller.ICON));
         if (icon == null) return null;
         Intent play = new Intent(Intent.ACTION_MAIN).setClass(ctx, PlayActivity.class);
         return new ShortcutInfo.Builder(ctx, ID)
@@ -73,21 +79,51 @@ final class HomeShortcut {
     }
 
     /**
-     * An adaptive icon from the game's 64x64 bitmap. Adaptive icons are 108 units with
-     * the middle 72 visible, and launchers round off the corners of that. The game's
-     * "FTL" sits in the image's bottom-right corner, so the image covers only 60 units
-     * on black, which keeps the letters clear of rounded-square masks.
+     * The shortcut's icon, from the game's 64x64 bitmap. The game's "FTL" sits in the
+     * image's bottom-right corner, so the image never fills the icon: it sits on black,
+     * clear of the launcher's rounded corners, and its left and top edges (the planet)
+     * fade into the black so it doesn't read as a square inside the icon.
+     *
+     * Most launchers get an adaptive icon (108 units, the middle 72 visible; the image
+     * covers 63). Lenovo's ZUI launcher shrinks adaptive shortcut icons onto a plate
+     * coloured from the icon's quarters (the letters' quarter comes out white), but
+     * fills its shape with a plain bitmap, so it gets one, with the image moved up and
+     * left to clear the app badge it draws on the bottom-right corner.
      */
-    private static Icon icon(File bmp) {
+    private static Icon icon(Context ctx, File bmp) {
         Bitmap src = BitmapFactory.decodeFile(bmp.getAbsolutePath());
         if (src == null) return null;
-        int size = 432, art = 240;   // 108 and 60 units at 4 px each
+        boolean zui = "com.zui.launcher".equals(homePackage(ctx));
+        int size = zui ? 256 : 432;
+        int art = zui ? 200 : 252;
+        int x = zui ? 14 : (size - art) / 2, y = x;
+
+        Bitmap img = Bitmap.createBitmap(art, art, Bitmap.Config.ARGB_8888);
+        Canvas ic = new Canvas(img);
+        ic.drawBitmap(src, null, new Rect(0, 0, art, art), new Paint(Paint.FILTER_BITMAP_FLAG));
+        src.recycle();
+        int fade = art * 18 / 100;
+        Paint mask = new Paint();
+        mask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+        mask.setShader(new LinearGradient(0, 0, fade, 0, Color.TRANSPARENT, Color.BLACK,
+                Shader.TileMode.CLAMP));
+        ic.drawRect(0, 0, art, art, mask);
+        mask.setShader(new LinearGradient(0, 0, 0, fade, Color.TRANSPARENT, Color.BLACK,
+                Shader.TileMode.CLAMP));
+        ic.drawRect(0, 0, art, art, mask);
+
         Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
         c.drawColor(Color.BLACK);
-        int o = (size - art) / 2;
-        c.drawBitmap(src, null, new Rect(o, o, o + art, o + art), new Paint(Paint.FILTER_BITMAP_FLAG));
-        src.recycle();
-        return Icon.createWithAdaptiveBitmap(out);
+        c.drawBitmap(img, x, y, null);
+        img.recycle();
+        return zui ? Icon.createWithBitmap(out) : Icon.createWithAdaptiveBitmap(out);
+    }
+
+    /** The default home screen's package, or null. */
+    private static String homePackage(Context ctx) {
+        Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+        ResolveInfo ri = ctx.getPackageManager().resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY);
+        return ri != null && ri.activityInfo != null ? ri.activityInfo.packageName : null;
     }
 }
